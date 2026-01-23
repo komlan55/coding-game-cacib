@@ -13,28 +13,36 @@ import { useEffect, useState } from "react";
 export default function Home() {
   const [rate, setRate] = useState<number>(1);
   const [isEuroCurrency, setIsEuroCurrency] = useState<boolean>(true);
-  const [value, setValue] = useState<number>(0);
+  const [actualValue, setActualValue] = useState<number>(0);
   const [historyItems, setHistoryItems] = useState<any[]>([]);
   const [overrideConvertedValue, setOverrideConvertedValue] = useState<
     number | null
   >(null);
+  const [overrideValue, setOverrideValue] = useState<number | null>(null);
 
   const convertedValue =
-    overrideConvertedValue !== null ? overrideConvertedValue : value * rate;
+    overrideConvertedValue !== null
+      ? overrideConvertedValue
+      : actualValue * rate;
 
+  const value = overrideValue !== null ? overrideValue : actualValue;
 
   function handleCurrencyChange(
     event: React.ChangeEvent<HTMLInputElement>,
     checked: boolean,
   ): void {
     setIsEuroCurrency(checked);
-    setOverrideConvertedValue(value);
-    setValue(convertedValue);
+    if (!checked) {
+      setOverrideConvertedValue(actualValue);
+      setOverrideValue(convertedValue);
+    } 
+    else {
+      setOverrideConvertedValue(null);
+      setOverrideValue(null);
+    }
   }
   function handleChangeRate(event: React.ChangeEvent<HTMLInputElement>): void {
-    if (event.target.value) {
-      setRate(Number(event.target.value));
-    }
+    setRate(Number(event.target.value));
   }
 
   // useEffect(() => {
@@ -54,14 +62,15 @@ export default function Home() {
   // }, []); //
 
   useEffect(() => {
+    
     const items = {
-      value: value,
+      value: actualValue,
       currency: isEuroCurrency ? "EUR" : "USD",
       convertedValue: convertedValue,
     };
 
     setHistoryItems((prevItems) => [...prevItems, items]);
-  }, [convertedValue, isEuroCurrency, value]);
+  }, [convertedValue, isEuroCurrency, actualValue]);
 
   const historyItemsWidget = historyItems.map((item, index) => (
     <li key={index}>
@@ -90,9 +99,12 @@ export default function Home() {
             type="text"
             inputMode="numeric"
             value={value}
-            onChange={(e) =>
-              setValue(e.target.value ? Number(e.target.value) : 0)
-            }
+            onChange={(e) => {
+              console.log(e.target.value);
+              setOverrideValue(null); 
+              setOverrideConvertedValue(null);
+              setActualValue(e.target.value ? Number(e.target.value) : 0);
+            }}
             inputProps={{ style: { fontSize: 75 } }} // Large font size
             InputLabelProps={{ style: { fontSize: 75 } }}
             slotProps={{
@@ -122,10 +134,21 @@ export default function Home() {
               variant="outlined"
               value={rate}
               onChange={handleChangeRate}
-              type="text"
+              type="number"
               inputMode="numeric"
               size="small"
-              sx={{ width: "50px" }}
+              sx={{
+                width: "50px",
+                // Hide arrows for Chrome, Safari, Edge, Opera
+                "& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button":
+                  {
+                    display: "none",
+                  },
+                // Hide arrows for Firefox
+                "& input[type=number]": {
+                  MozAppearance: "textfield",
+                },
+              }}
             />
             <Stack
               direction="row"
