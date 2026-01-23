@@ -1,107 +1,170 @@
 "use client";
 
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import Button from "@mui/material/Button";
 import Grid from "@mui/material/Grid";
 import InputAdornment from "@mui/material/InputAdornment";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Image from "next/image";
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function Home() {
   const [rate, setRate] = useState<number>(1);
   const [isEuroCurrency, setIsEuroCurrency] = useState<boolean>(true);
   const [value, setValue] = useState<number>(0);
-  const [convertedValue, setConvertedValue] = useState<number>();
+  const [historyItems, setHistoryItems] = useState<any[]>([]);
+  const [overrideConvertedValue, setOverrideConvertedValue] = useState<
+    number | null
+  >(null);
 
-  const convert = (value: number, rate: number) => {
-    const val = value * rate
-    console.log("converted val", val);
-    return val;
-  };
+  const convertedValue =
+    overrideConvertedValue !== null ? overrideConvertedValue : value * rate;
 
 
   function handleCurrencyChange(
-    event: ChangeEvent<HTMLInputElement>,
+    event: React.ChangeEvent<HTMLInputElement>,
     checked: boolean,
   ): void {
-    console.log("checked", event.target.checked);
     setIsEuroCurrency(checked);
-    
+    setOverrideConvertedValue(value);
+    setValue(convertedValue);
   }
-  function handleChangeRate(
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void {
-
-    setRate(event.target.value ? Number(event.target.value) : 1);
-    
+  function handleChangeRate(event: React.ChangeEvent<HTMLInputElement>): void {
+    if (event.target.value) {
+      setRate(Number(event.target.value));
+    }
   }
 
   // useEffect(() => {
-  //   // 1. Call the function immediately on component mount (optional, see note below)
-
-  //   // 2. Set up the interval to run the function every 5000 milliseconds
   //   const intervalId = setInterval(() => {
   //     const max = 0.05
   //     const min = -0.05
-  //     const randomValue = Math.random() * (max - min) + min;
+  //     const randomValue = (Math.random() * (max - min) + min).toFixed(2);
   //     console.log("current value", value);
   //     console.log("randomValue", randomValue);
-  //     setValue(value + 1);
-      
+  //     setValue(value + randomValue);
+
   //   }, 3000);
 
-  //   // 3. Return a cleanup function to clear the interval when the component unmounts
   //   return () => {
   //     clearInterval(intervalId);
   //   };
-  // }, []); // 
+  // }, []); //
 
   useEffect(() => {
-    const convertedValue = convert(value, rate);
-    setConvertedValue(convertedValue);
-  }, [value, rate]);
+    const items = {
+      value: value,
+      currency: isEuroCurrency ? "EUR" : "USD",
+      convertedValue: convertedValue,
+    };
 
+    setHistoryItems((prevItems) => [...prevItems, items]);
+  }, [convertedValue, isEuroCurrency, value]);
+
+  const historyItemsWidget = historyItems.map((item, index) => (
+    <li key={index}>
+      {item.value} {item.currency} = {item.convertedValue}{" "}
+      {item.currency === "EUR" ? "USD" : "EUR"}
+    </li>
+  ));
   return (
-    <main style={{  }}>
-      <h1>Welcome to the Coding Game Cacib!</h1>
-      
-          <Stack
+    <main style={{}}>
+      <h1>EUR/USD Currency Converter</h1>
+      <Stack
+        spacing={4}
         direction="column"
-        spacing={2}
         justifyContent="center"
         alignItems="center"
       >
-        <TextField
-          label="Value"
-          variant="outlined"
-          type="number"
-          value={value}
-          onChange={(e) => setValue(e.target.value ? Number(e.target.value) : 0)}
-          slotProps={{
-            input: {
-              startAdornment: <InputAdornment position="end">{isEuroCurrency ? "EUR" : "USD"}</InputAdornment>,
-            },
-          }}
-        />
-        <div>
-          USD
-          <Switch
-            checked={isEuroCurrency}
-            onChange={handleCurrencyChange}
-          ></Switch>
-          EUR
-        </div>
-        <TextField
-          label="Rate"
-          variant="outlined"
-          value={rate}
-          onChange={handleChangeRate}
-          type="number"
-        />
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="center"
+          spacing={2}
+        >
+          <TextField
+            label="Value"
+            variant="outlined"
+            type="text"
+            inputMode="numeric"
+            value={value}
+            onChange={(e) =>
+              setValue(e.target.value ? Number(e.target.value) : 0)
+            }
+            inputProps={{ style: { fontSize: 75 } }} // Large font size
+            InputLabelProps={{ style: { fontSize: 75 } }}
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    {isEuroCurrency ? "EUR" : "USD"}
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+          <Stack
+            direction="column"
+            spacing={2}
+            justifyContent="center"
+            alignItems="center"
+            useFlexGap
+            sx={{ flexWrap: "wrap" }}
+          >
+            <Switch
+              checked={isEuroCurrency}
+              onChange={handleCurrencyChange}
+            ></Switch>
+            <TextField
+              label="Rate"
+              variant="outlined"
+              value={rate}
+              onChange={handleChangeRate}
+              type="text"
+              inputMode="numeric"
+              size="small"
+              sx={{ width: "50px" }}
+            />
+            <Stack
+              direction="row"
+              alignItems="center"
+              justifyContent="center"
+              spacing={8}
+            >
+              {isEuroCurrency ? "EUR" : "USD"}
+              <ArrowForwardIcon />
+              {!isEuroCurrency ? "EUR" : "USD"}
+            </Stack>
+          </Stack>
+          <TextField
+            label="Converted Value"
+            variant="outlined"
+            type="text"
+            inputMode="numeric"
+            InputLabelProps={{ shrink: true, style: { fontSize: 75 } }}
+            value={convertedValue}
+            inputProps={{ style: { fontSize: 75 } }} // Large font size
+            slotProps={{
+              input: {
+                readOnly: true,
+
+                endAdornment: (
+                  <InputAdornment position="end">
+                    {!isEuroCurrency ? "EUR" : "USD"}
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+        </Stack>
+        <h3>History</h3>
+        <Button onClick={() => setHistoryItems([])} size="small">
+          Clear History
+        </Button>
+        <ul>{historyItemsWidget}</ul>
       </Stack>
-       
-      
     </main>
   );
 }
